@@ -1,0 +1,19 @@
+{
+  "id": "IMPL-4",
+  "title": "CCH 供应商读取仓储",
+  "description": "实现从 PostgreSQL.public.providers 读取数据的 repository：支持分页、可选增量条件（created_at/updated_at）、字段标准化与读取统计。",
+  "depends_on": [
+    "IMPL-2",
+    "IMPL-3"
+  ],
+  "convergence": [
+    "可稳定读取 providers 记录并返回统一数据结构",
+    "支持 batch_size 与 offset/cursor 机制",
+    "支持增量条件（如 updated_at）与 deleted_at 过滤策略",
+    "对空结果和脏数据有可预期行为"
+  ],
+  "meta": {
+    "type": "extract",
+    "agent": "data-sync"
+  }
+}

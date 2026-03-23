@@ -1,0 +1,22 @@
+{
+  "id": "IMPL-10",
+  "title": "文档落地到 docs/",
+  "description": "输出用户和维护文档到 docs 目录：快速开始、配置说明、基于 DDL 的字段映射、执行流程、常见故障与运维建议。",
+  "depends_on": [
+    "IMPL-1",
+    "IMPL-2",
+    "IMPL-7",
+    "IMPL-8",
+    "IMPL-9"
+  ],
+  "convergence": [
+    "docs/ 下包含可直接执行的 Quick Start",
+    "提供 .env 示例与数据库连接示例",
+    "包含 providers/channels 映射规则与幂等策略说明",
+    "包含测试与排错章节"
+  ],
+  "meta": {
+    "type": "documentation",
+    "agent": "docs"
+  }
+}

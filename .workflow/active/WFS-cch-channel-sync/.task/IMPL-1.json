@@ -1,0 +1,16 @@
+{
+  "id": "IMPL-1",
+  "title": "初始化仓库与 uv 工程骨架",
+  "description": "初始化 git 仓库与 uv 项目，创建 src/tests/docs 基础结构，配置 pyproject.toml、基础 lint/test 命令与最小可运行入口。",
+  "depends_on": [],
+  "convergence": [
+    "执行 `git init` 与 `uv init` 成功",
+    "存在基础目录：src/, tests/, docs/",
+    "`uv run python -m <package>` 可执行或返回受控输出",
+    "README/项目说明包含最小启动步骤"
+  ],
+  "meta": {
+    "type": "bootstrap",
+    "agent": "python-core"
+  }
+}

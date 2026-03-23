@@ -1,0 +1,18 @@
+{
+  "id": "IMPL-2",
+  "title": "配置模型与参数规范",
+  "description": "定义统一配置模型：source/target 数据库连接、供应商表与渠道表名、分页参数、dry-run、冲突键；加入配置合法性校验与默认值。",
+  "depends_on": [
+    "IMPL-1"
+  ],
+  "convergence": [
+    "提供 Settings 类或等价配置对象",
+    "支持 .env 与 CLI 参数覆盖",
+    "无效配置能抛出清晰错误消息",
+    "配置样例文档可直接复用"
+  ],
+  "meta": {
+    "type": "config",
+    "agent": "python-core"
+  }
+}

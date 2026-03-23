@@ -1,0 +1,67 @@
+{
+  "session_id": "WFS-cch-channel-sync",
+  "task_ids": [
+    "IMPL-1",
+    "IMPL-2",
+    "IMPL-3",
+    "IMPL-4",
+    "IMPL-5",
+    "IMPL-6",
+    "IMPL-7",
+    "IMPL-8",
+    "IMPL-9",
+    "IMPL-10"
+  ],
+  "recommended_execution": {
+    "strategy": "phased_with_parallel_middle_stage",
+    "phases": [
+      {
+        "name": "foundation",
+        "tasks": [
+          "IMPL-1",
+          "IMPL-2",
+          "IMPL-3"
+        ]
+      },
+      {
+        "name": "core_flow",
+        "parallel": [
+          "IMPL-4",
+          "IMPL-5"
+        ],
+        "then": [
+          "IMPL-6",
+          "IMPL-7"
+        ]
+      },
+      {
+        "name": "interface_quality_docs",
+        "tasks": [
+          "IMPL-8",
+          "IMPL-9",
+          "IMPL-10"
+        ]
+      }
+    ]
+  },
+  "complexity": "medium_high",
+  "shared_context": {
+    "runtime": "python>=3.12",
+    "dependency_manager": "uv",
+    "vcs": "git",
+    "source_db": [
+      "postgresql.public.providers"
+    ],
+    "target_db": [
+      "mysql.channels"
+    ],
+    "idempotency_key": "channels.tag = cch_provider_{providers.id}",
+    "schema_confirmed_at": "2026-03-20",
+    "quality_goals": {
+      "tests_required": true,
+      "coverage_target": ">=80%",
+      "idempotency_required": true,
+      "documentation_folder": "docs/"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "IMPL-5",
+  "title": "NewAPI 渠道写入仓储",
+  "description": "实现 MySQL.channels 写入 repository：按 `tag=cch_provider_{id}` 做应用层 upsert（先查后写），记录成功、更新、跳过与失败数量。",
+  "depends_on": [
+    "IMPL-2",
+    "IMPL-3"
+  ],
+  "convergence": [
+    "重复写入同一 provider.id 不会产生重复渠道",
+    "处理 channels 字段长度与类型限制（name/base_url/group/tag/remark）",
+    "提供批量写入接口并返回统计结果",
+    "异常分支具备错误分类与重试信号",
+    "键字段 ``key``、``group`` 等保留字写入正确转义"
+  ],
+  "meta": {
+    "type": "load",
+    "agent": "data-sync"
+  }
+}

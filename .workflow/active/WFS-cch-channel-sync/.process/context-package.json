@@ -1,0 +1,57 @@
+{
+  "critical_files": [
+    "docs/cch-channel-sync-plan.md",
+    "docs/cch-provider-to-newapi-channel-mapping.md"
+  ],
+  "patterns": [
+    "Python CLI + service layer + repository layer",
+    "SQLAlchemy Core for dual-dialect SQL generation",
+    "Idempotent upsert with transaction and batch execution"
+  ],
+  "dependencies": [
+    "python>=3.12",
+    "uv",
+    "sqlalchemy",
+    "pydantic-settings",
+    "typer",
+    "pytest",
+    "pytest-mock",
+    "testcontainers (optional integration tests)"
+  ],
+  "integration_points": [
+    {
+      "module": "config",
+      "description": "读取 source/target DSN、表名、批次参数、dry-run"
+    },
+    {
+      "module": "extract",
+      "description": "从 PostgreSQL.public.providers 分页读取并标准化供应商记录"
+    },
+    {
+      "module": "load",
+      "description": "写入 MySQL.channels，按 tag=cch_provider_{id} 执行应用层 upsert"
+    },
+    {
+      "module": "sync",
+      "description": "编排抽取-转换-加载流程，处理重试与错误收敛"
+    },
+    {
+      "module": "cli",
+      "description": "提供命令行触发：plan / dry-run / sync / verify"
+    },
+    {
+      "module": "tests",
+      "description": "单元+集成测试覆盖核心公共函数与异常路径"
+    }
+  ],
+  "conflict_risk": "low",
+  "conflict_areas": [],
+  "constraints": [
+    "首版优先支持 PostgreSQL.providers -> MySQL.channels",
+    "必须保证幂等，重复执行不应重复创建渠道",
+    "文档产物放在 docs 目录下",
+    "测试覆盖公有函数与边界情况",
+    "channels.type 枚举映射需可配置",
+    "需要处理 MySQL 字段长度限制（name/base_url/group/tag/remark）"
+  ]
+}

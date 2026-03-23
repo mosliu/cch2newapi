@@ -1,0 +1,35 @@
+[project]
+name = "cch2newapi"
+version = "0.1.0"
+description = "Sync CCH PostgreSQL providers into NewAPI MySQL channels."
+readme = "README.md"
+authors = [
+    { name = "mosliu", email = "lx0319@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "psycopg[binary]>=3.3.3",
+    "pydantic-settings>=2.13.1",
+    "pymysql>=1.1.2",
+    "python-dateutil>=2.9.0.post0",
+    "sqlalchemy>=2.0.48",
+    "typer>=0.24.1",
+]
+
+[project.scripts]
+cch2newapi = "cch2newapi:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+    "pytest-cov>=7.0.0",
+    "pytest-mock>=3.15.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=src/cch2newapi --cov-report=term-missing --cov-fail-under=80"

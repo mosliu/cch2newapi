@@ -1,0 +1,20 @@
+{
+  "id": "IMPL-8",
+  "title": "CLI 入口与日志体系",
+  "description": "实现命令行接口（如 `sync-channels`）与统一日志输出规范，支持 run_id、日志级别、执行摘要文件导出。",
+  "depends_on": [
+    "IMPL-2",
+    "IMPL-7"
+  ],
+  "convergence": [
+    "CLI 支持 `--dry-run`、`--batch-size`、`--since` 等参数",
+    "日志包含关键上下文（source/target/run_id）",
+    "错误输出不泄露敏感信息",
+    "命令帮助信息清晰可读"
+  ],
+  "meta": {
+    "type": "interface",
+    "agent": "python-core"
+  }
+}
+

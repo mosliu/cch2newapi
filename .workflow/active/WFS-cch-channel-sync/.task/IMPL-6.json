@@ -1,0 +1,19 @@
+{
+  "id": "IMPL-6",
+  "title": "映射规则与数据校验",
+  "description": "实现 `providers -> channels` 字段映射器，定义必填、默认值、字段清洗与业务规则；输出可审计的映射结果。",
+  "depends_on": [
+    "IMPL-2",
+    "IMPL-4"
+  ],
+  "convergence": [
+    "映射函数对外公开且纯函数化（便于测试）",
+    "必填缺失场景可区分跳过/失败",
+    "映射规则可配置并在文档中可追踪（含 status/type 映射）",
+    "边界值（空串、None、超长）均有测试"
+  ],
+  "meta": {
+    "type": "transform",
+    "agent": "data-sync"
+  }
+}

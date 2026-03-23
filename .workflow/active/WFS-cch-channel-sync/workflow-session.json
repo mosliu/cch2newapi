@@ -1,0 +1,8 @@
+{
+  "session_id": "WFS-cch-channel-sync",
+  "status": "planning",
+  "created_at": "2026-03-20T00:00:00+08:00",
+  "task_description": "使用 uv + git 构建一个同步工具：从 PostgreSQL 或 MySQL 的 CCH 供应商表读取数据，写入 PostgreSQL 或 MySQL 的 NewAPI 渠道表，用于新建渠道；文档放在 docs 目录。",
+  "mode": "plan",
+  "source": "workflow-plan"
+}
