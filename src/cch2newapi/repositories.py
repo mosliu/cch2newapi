@@ -23,6 +23,10 @@ def _validate_identifier(identifier: str, *, field_name: str) -> str:
     return identifier
 
 
+def _normalize_base_url_for_dedupe(value: str) -> str:
+    return value.rstrip("/") or value
+
+
 def _to_provider_record(row: dict[str, Any]) -> ProviderRecord:
     return ProviderRecord(
         id=row["id"],
@@ -264,7 +268,8 @@ class SQLChannelRepository:
 
         result = UpsertResult()
         tags = [item.tag for item in channels]
-        base_urls = list({item.base_url for item in channels})
+        normalized_base_urls = {_normalize_base_url_for_dedupe(item.base_url) for item in channels}
+        base_urls = list(normalized_base_urls | {f"{url}/" for url in normalized_base_urls if url})
 
         with self._engine.begin() as connection:
             existing_rows = connection.execute(self._select_existing, {"tags": tags}).mappings().all()
@@ -273,7 +278,10 @@ class SQLChannelRepository:
                 connection.execute(self._select_existing_by_base_url, {"base_urls": base_urls}).mappings().all()
             )
             existing_pair_to_id = {
-                (str(row["base_url"]), str(row["channel_key"])): row["id"]
+                (
+                    _normalize_base_url_for_dedupe(str(row["base_url"])),
+                    str(row["channel_key"]),
+                ): row["id"]
                 for row in existing_pair_rows
                 if row.get("base_url") and row.get("channel_key")
             }
@@ -284,7 +292,7 @@ class SQLChannelRepository:
                 try:
                     existing_id = existing_tag_to_id.get(item.tag)
                     if existing_id is None:
-                        pair = (item.base_url, item.key)
+                        pair = (_normalize_base_url_for_dedupe(item.base_url), item.key)
                         if pair in seen_pairs:
                             result.skipped += 1
                             LOG.info("Skip duplicate channel by base_url+key: tag=%s", item.tag)

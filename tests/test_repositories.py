@@ -141,7 +141,7 @@ def test_channel_repository_insert_and_update_paths() -> None:
     # Second query (by base_url) returns one existing pair for the update row.
     responses = [
         _FakeResult([{"id": 100, "tag": "cch_provider_1"}]),
-        _FakeResult([{"id": 100, "tag": "cch_provider_1", "base_url": "u1", "channel_key": "k1"}]),
+        _FakeResult([{"id": 100, "tag": "cch_provider_1", "base_url": "u1/", "channel_key": "k1"}]),
         _FakeResult([]),
         _FakeResult([]),
     ]
@@ -199,7 +199,7 @@ def test_channel_repository_insert_and_update_paths() -> None:
 def test_channel_repository_skip_duplicate_by_base_url_and_key() -> None:
     responses = [
         _FakeResult([]),
-        _FakeResult([{"id": 200, "tag": "existing", "base_url": "u1", "channel_key": "k1"}]),
+        _FakeResult([{"id": 200, "tag": "existing", "base_url": "u1/", "channel_key": "k1"}]),
     ]
     engine = _FakeEngine(responses)
     repo = SQLChannelRepository(engine, target_table="channels")
