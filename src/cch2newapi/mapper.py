@@ -102,7 +102,12 @@ def compute_status(
 
 def map_priority(source_priority: int) -> int:
     """Map CCH priority to NewAPI priority scale."""
-    return 100 - source_priority
+    mapped = 100 - source_priority
+    if mapped < 0:
+        return 0
+    if mapped > 100:
+        return 100
+    return mapped
 
 
 def provider_to_channel(provider: ProviderRecord, settings: SyncSettings) -> ChannelPayload:

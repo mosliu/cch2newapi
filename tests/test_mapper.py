@@ -86,6 +86,8 @@ def test_map_priority() -> None:
     assert map_priority(0) == 100
     assert map_priority(7) == 93
     assert map_priority(100) == 0
+    assert map_priority(101) == 0
+    assert map_priority(-1) == 100
 
 
 def test_provider_to_channel_success() -> None:
