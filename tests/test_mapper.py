@@ -10,6 +10,7 @@ from cch2newapi.mapper import (
     build_provider_tag,
     clip_text,
     compute_status,
+    map_priority,
     normalize_base_url,
     provider_to_channel,
     resolve_models,
@@ -81,6 +82,12 @@ def test_compute_status() -> None:
     ) == 2
 
 
+def test_map_priority() -> None:
+    assert map_priority(0) == 100
+    assert map_priority(7) == 93
+    assert map_priority(100) == 0
+
+
 def test_provider_to_channel_success() -> None:
     payload = provider_to_channel(_provider(), _settings())
 
@@ -92,6 +99,7 @@ def test_provider_to_channel_success() -> None:
     assert payload.models == "claude-3-5-sonnet"
     assert payload.model_mapping is not None
     assert payload.channel_info is not None
+    assert payload.priority == 93
     assert payload.test_model == "gpt-5.2"
 
 

@@ -100,6 +100,11 @@ def compute_status(
     return enabled_status if is_enabled else disabled_status
 
 
+def map_priority(source_priority: int) -> int:
+    """Map CCH priority to NewAPI priority scale."""
+    return 100 - source_priority
+
+
 def provider_to_channel(provider: ProviderRecord, settings: SyncSettings) -> ChannelPayload:
     """
     Convert one provider row into target channels payload.
@@ -156,7 +161,7 @@ def provider_to_channel(provider: ProviderRecord, settings: SyncSettings) -> Cha
         models=resolve_models(provider.allowed_models, settings.default_models),
         group_name=clip_text(provider.group_tag, MAX_GROUP, default=settings.default_group) or settings.default_group,
         model_mapping=safe_json_dumps(provider.model_redirects),
-        priority=provider.priority,
+        priority=map_priority(provider.priority),
         tag=build_provider_tag(provider.id),
         remark=clip_text(provider.description, MAX_REMARK),
         channel_info=safe_json_dumps(channel_info),
@@ -175,6 +180,7 @@ __all__ = [
     "build_provider_tag",
     "clip_text",
     "compute_status",
+    "map_priority",
     "normalize_base_url",
     "provider_to_channel",
     "resolve_models",

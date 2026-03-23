@@ -51,7 +51,7 @@
   - `providers.name -> channels.name`
   - `providers.url -> channels.base_url`
   - `providers.key -> channels.key`
-  - `providers.priority -> channels.priority`
+  - `providers.priority -> channels.priority`（按反向规则映射：`100 - providers.priority`）
   - `providers.weight -> channels.weight`
   - `providers.group_tag -> channels.group`
   - `providers.created_at -> channels.created_time`（epoch 秒）

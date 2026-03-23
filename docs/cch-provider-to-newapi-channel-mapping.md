@@ -32,7 +32,7 @@
 | `key` | ``key`` | 直接映射（注意 SQL 保留字转义） |
 | `is_enabled`, `deleted_at` | `status` | 若 `deleted_at` 非空或 `is_enabled=false` 则 disabled；否则 enabled |
 | `weight` | `weight` | 小于 0 则归 0（`bigint unsigned`） |
-| `priority` | `priority` | 直接映射（整型） |
+| `priority` | `priority` | 反向映射：`100 - providers.priority` |
 | `group_tag` | ``group`` | 空值回退 `default`，截断到 64 |
 | `description` | `remark` | 截断到 255 |
 | `created_at` | `created_time` | 转 Unix epoch 秒（bigint） |
