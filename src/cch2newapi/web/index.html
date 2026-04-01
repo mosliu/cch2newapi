@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CCH / NewAPI Control Center</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  </head>
+  <body>
+    <div id="app" v-cloak>
+      <aside class="sidebar">
+        <div class="brand-card">
+          <p class="eyebrow">Control Plane</p>
+          <h1>{{ appTitle }}</h1>
+          <p class="brand-copy">把同步、渠道测试、标签维护和操作记录集中到一个界面里。</p>
+        </div>
+
+        <nav class="nav-tree">
+          <section v-for="section in navSections" :key="section.label" class="nav-section">
+            <p class="nav-label">{{ section.label }}</p>
+            <button
+              v-for="item in section.items"
+              :key="item.key"
+              type="button"
+              class="nav-item"
+              @click="openPanel(item.key)"
+            >
+              <span>{{ item.title }}</span>
+              <small>{{ item.caption }}</small>
+            </button>
+          </section>
+        </nav>
+      </aside>
+
+      <main class="workspace">
+        <header class="workspace-header">
+          <div>
+            <p class="eyebrow">Runtime</p>
+            <h2>执行台</h2>
+          </div>
+          <div class="summary-strip">
+            <article class="summary-card">
+              <span>渠道总数</span>
+              <strong>{{ summary.total_channels ?? "--" }}</strong>
+            </article>
+            <article class="summary-card">
+              <span>激活</span>
+              <strong>{{ summary.active_channels ?? "--" }}</strong>
+            </article>
+            <article class="summary-card">
+              <span>停用</span>
+              <strong>{{ summary.inactive_channels ?? "--" }}</strong>
+            </article>
+            <button type="button" class="ghost-button" @click="refreshAll">刷新</button>
+          </div>
+        </header>
+
+        <div v-if="banner.message" class="banner" :class="banner.kind">
+          <strong>{{ banner.title }}</strong>
+          <span>{{ banner.message }}</span>
+        </div>
+
+        <div class="tab-bar">
+          <button
+            v-for="panel in openPanels"
+            :key="panel.key"
+            type="button"
+            class="tab"
+            :class="{ active: panel.key === activePanel }"
+            @click="activePanel = panel.key"
+          >
+            <span>{{ panel.title }}</span>
+            <span class="tab-close" @click.stop="closePanel(panel.key)">×</span>
+          </button>
+        </div>
+
+        <section class="panel-shell" v-for="panel in openPanels" :key="panel.key" v-show="panel.key === activePanel">
+          <section v-if="panel.key === 'overview'" class="panel-grid">
+            <article class="panel-card">
+              <div class="section-title">
+                <h3>高频标签</h3>
+                <button type="button" class="ghost-button" @click="loadTags">刷新标签</button>
+              </div>
+              <div class="tag-cloud">
+                <button
+                  v-for="item in tags"
+                  :key="item.tag"
+                  type="button"
+                  class="tag-pill"
+                  @click="maintenance.tagInput = item.tag; openPanel('maintenance')"
+                >
+                  {{ item.tag }} · {{ item.count }}
+                </button>
+              </div>
+            </article>
+
+            <article class="panel-card">
+              <div class="section-title">
+                <h3>渠道预览</h3>
+                <button type="button" class="ghost-button" @click="loadChannels">刷新列表</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>名称</th>
+                      <th>状态</th>
+                      <th>Group</th>
+                      <th>测试模型</th>
+                      <th>响应时间</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      v-for="channel in channels.slice(0, 8)"
+                      :key="channel.id"
+                      class="clickable-row"
+                      :class="{ selected: selectedChannel && selectedChannel.id === channel.id }"
+                      @click="selectChannel(channel)"
+                    >
+                      <td>{{ channel.id }}</td>
+                      <td>{{ channel.name || "未命名" }}</td>
+                      <td>
+                        <span class="status-pill" :class="channel.status === 1 ? 'up' : 'down'">
+                          {{ channel.status === 1 ? "激活" : "停用" }}
+                        </span>
+                      </td>
+                      <td>{{ channel.group_name || "-" }}</td>
+                      <td>{{ channel.test_model || "-" }}</td>
+                      <td>{{ channel.response_time ? channel.response_time + " ms" : "-" }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div v-if="selectedChannel" class="detail-grid">
+                <article class="detail-card">
+                  <h4>渠道详情</h4>
+                  <dl>
+                    <div><dt>Base URL</dt><dd>{{ selectedChannel.base_url || "-" }}</dd></div>
+                    <div><dt>Tag</dt><dd>{{ selectedChannel.tag || "-" }}</dd></div>
+                    <div><dt>Models</dt><dd>{{ selectedChannel.models || "-" }}</dd></div>
+                    <div><dt>Test Time</dt><dd>{{ formatEpoch(selectedChannel.test_time) }}</dd></div>
+                    <div><dt>Response Time</dt><dd>{{ selectedChannel.response_time ? selectedChannel.response_time + " ms" : "-" }}</dd></div>
+                    <div><dt>Status Mapping</dt><dd>{{ selectedChannel.status_code_mapping || "-" }}</dd></div>
+                  </dl>
+                </article>
+                <article class="detail-card">
+                  <h4>DDL 扩展字段</h4>
+                  <pre class="result-block compact">{{ prettyMaybeJson(selectedChannel.setting) }}</pre>
+                </article>
+                <article class="detail-card">
+                  <h4>Param Override</h4>
+                  <pre class="result-block compact">{{ prettyMaybeJson(selectedChannel.param_override) }}</pre>
+                </article>
+                <article class="detail-card">
+                  <h4>Channel Info</h4>
+                  <pre class="result-block compact">{{ prettyMaybeJson(selectedChannel.channel_info) }}</pre>
+                </article>
+                <article class="detail-card full-width">
+                  <h4>Other / Other Info / Settings</h4>
+                  <pre class="result-block compact">{{ formatJson(buildExtendedPayload(selectedChannel)) }}</pre>
+                </article>
+              </div>
+            </article>
+          </section>
+
+          <section v-else-if="panel.key === 'sync'" class="panel-grid narrow">
+            <article class="panel-card">
+              <div class="section-title">
+                <h3>同步执行</h3>
+              </div>
+              <div class="form-grid">
+                <label>
+                  <span>批量大小</span>
+                  <input v-model.number="syncForm.batch_size" type="number" min="1" />
+                </label>
+                <label>
+                  <span>增量时间</span>
+                  <input v-model="syncForm.since" type="datetime-local" />
+                </label>
+              </div>
+              <div class="inline-controls">
+                <label><input v-model="syncForm.dry_run" type="checkbox" /> 仅演练</label>
+                <label><input v-model="syncForm.include_deleted" type="checkbox" /> 包含软删除</label>
+              </div>
+              <div class="action-row">
+                <button type="button" class="primary-button" @click="runSync">执行同步</button>
+              </div>
+            </article>
+
+            <article class="panel-card">
+              <div class="section-title">
+                <h3>同步结果</h3>
+              </div>
+              <pre class="result-block">{{ formatJson(syncResult) }}</pre>
+            </article>
+          </section>
+
+          <section v-else-if="panel.key === 'testing'" class="panel-grid narrow">
+            <article class="panel-card">
+              <div class="section-title">
+                <h3>渠道测试</h3>
+              </div>
+              <div class="form-grid">
+                <label>
+                  <span>筛选模型</span>
+                  <input v-model="testing.matchInput" type="text" placeholder="gpt-5.2,gpt-5.4" />
+                </label>
+                <label>
+                  <span>测试模型</span>
+                  <input v-model="testing.requestInput" type="text" placeholder="gpt-5.2,gpt-5.4" />
+                </label>
+                <label>
+                  <span>限定标签</span>
+                  <input v-model="testing.tagInput" type="text" placeholder="不可用,401" />
+                </label>
+                <label>
+                  <span>最大数量</span>
+                  <input v-model.number="testing.limit" type="number" min="1" />
+                </label>
+                <label>
+                  <span>并发线程数</span>
+                  <input v-model.number="testing.max_concurrency" type="number" min="1" />
+                </label>
+                <label>
+                  <span>跳过最近已测（分钟）</span>
+                  <input v-model.number="testing.skip_recent_minutes" type="number" min="0" />
+                </label>
+              </div>
+              <div class="inline-controls">
+                <label><input v-model="testing.active_only" type="checkbox" /> 仅测试激活渠道</label>
+                <label><input v-model="testing.dry_run" type="checkbox" /> 仅演练，不写库</label>
+              </div>
+              <div class="action-row">
+                <button type="button" class="primary-button" @click="runTests">开始测试</button>
+              </div>
+            </article>
+
+            <article class="panel-card">
+              <div class="section-title">
+                <h3>测试结果</h3>
+              </div>
+              <div class="inline-stats">
+                <span>命中 {{ testResult.matched || 0 }}</span>
+                <span>跳过近期已测 {{ testResult.skipped_recent || 0 }}</span>
+                <span>实际测试 {{ testResult.tested || 0 }}</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>渠道</th>
+                      <th>结果</th>
+                      <th>测试时间</th>
+                      <th>响应时间</th>
+                      <th>状态码</th>
+                      <th>标签</th>
+                      <th>备注</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="item in (testResult.results || [])" :key="item.channel_id">
+                      <td>{{ item.channel_name || item.channel_id }}</td>
+                      <td>
+                        <span class="status-pill" :class="item.passed ? 'up' : 'down'">
+                          {{ item.passed ? "通过" : "失败" }}
+                        </span>
+                      </td>
+                      <td>{{ formatEpoch(item.test_time) }}</td>
+                      <td>{{ item.response_time ? item.response_time + " ms" : "-" }}</td>
+                      <td>{{ item.status_codes?.join(", ") || "-" }}</td>
+                      <td>{{ item.tags_after?.join(", ") || "-" }}</td>
+                      <td>{{ item.notes?.join("；") || "-" }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <pre class="result-block">{{ formatJson(testResult) }}</pre>
+            </article>
+          </section>
+
+          <section v-else-if="panel.key === 'maintenance'" class="panel-grid narrow">
+            <article class="panel-card">
+              <div class="section-title">
+                <h3>按标签加 Group</h3>
+              </div>
+              <div class="form-grid">
+                <label>
+                  <span>目标标签</span>
+                  <input v-model="maintenance.tagInput" type="text" placeholder="不可用,仅response" />
+                </label>
+                <label>
+                  <span>追加 Group</span>
+                  <input v-model="maintenance.groupName" type="text" placeholder="ops-review" />
+                </label>
+              </div>
+              <div class="inline-controls">
+                <label><input v-model="maintenance.groupDryRun" type="checkbox" /> 仅演练</label>
+              </div>
+              <div class="action-row">
+                <button type="button" class="primary-button" @click="addGroup">追加 Group</button>
+              </div>
+            </article>
+
+            <article class="panel-card danger-card">
+              <div class="section-title">
+                <h3>按标签删除数据</h3>
+              </div>
+              <div class="form-grid">
+                <label>
+                  <span>目标标签</span>
+                  <input v-model="maintenance.deleteTagInput" type="text" placeholder="不可用,401" />
+                </label>
+              </div>
+              <div class="inline-controls">
+                <label><input v-model="maintenance.deleteNewapi" type="checkbox" /> 删除 NewAPI 渠道</label>
+                <label><input v-model="maintenance.deleteCch" type="checkbox" /> 删除 CCH provider</label>
+                <label><input v-model="maintenance.deleteDryRun" type="checkbox" /> 仅演练</label>
+              </div>
+              <div class="action-row">
+                <button type="button" class="danger-button" @click="deleteByTags">执行删除</button>
+              </div>
+            </article>
+
+            <article class="panel-card full-span">
+              <div class="section-title">
+                <h3>维护结果</h3>
+              </div>
+              <pre class="result-block">{{ formatJson(maintenanceResult) }}</pre>
+            </article>
+          </section>
+
+          <section v-else-if="panel.key === 'docs'" class="panel-grid">
+            <article class="panel-card full-span">
+              <div class="section-title">
+                <h3>项目文档</h3>
+                <div class="doc-switch">
+                  <button type="button" class="ghost-button" @click="loadDoc('prd')">PRD</button>
+                  <button type="button" class="ghost-button" @click="loadDoc('plan')">实施计划</button>
+                  <button type="button" class="ghost-button" @click="loadDoc('questions')">疑问记录</button>
+                </div>
+              </div>
+              <pre class="doc-block">{{ activeDoc.content || "暂无内容" }}</pre>
+            </article>
+          </section>
+
+          <section v-else-if="panel.key === 'logs'" class="panel-grid">
+            <article class="panel-card full-span">
+              <div class="section-title">
+                <h3>运行日志</h3>
+                <button type="button" class="ghost-button" @click="loadLogs">刷新日志</button>
+              </div>
+              <pre class="doc-block">{{ logs.join("\n") || "暂无日志" }}</pre>
+            </article>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

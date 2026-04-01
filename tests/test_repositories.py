@@ -194,6 +194,7 @@ def test_channel_repository_insert_and_update_paths() -> None:
 
     assert result.updated == 1
     assert result.inserted == 1
+    assert ",\n            WHERE id = :id" not in str(repo._update_sql)
 
 
 def test_channel_repository_skip_duplicate_by_base_url_and_key() -> None:

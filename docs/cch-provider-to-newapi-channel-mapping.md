@@ -1,6 +1,6 @@
-# CCH providers → NewAPI channels 字段映射（基于已提供 DDL）
+# CCH providers → NewAPI channels 字段映射（基于当前 DDL）
 
-更新时间：2026-03-20
+更新时间：2026-03-28
 
 ## 1. 输入/输出表
 
@@ -38,8 +38,14 @@
 | `created_at` | `created_time` | 转 Unix epoch 秒（bigint） |
 | `model_redirects` | `model_mapping` | JSON 序列化为字符串 |
 | `allowed_models` | `models` | 优先转为逗号分隔模型串；空值时使用配置默认模型串 |
-| `provider_type` | `channel_info.provider_type` | 进入 `channel_info`；`channels.type` 由配置映射 |
-| 其他限额/偏好字段 | `channel_info` | 写入 JSON 审计信息 |
+| `provider_type` | `type` / `channel_info.provider_type` | `type` 由配置映射，原始类型保留到 `channel_info` |
+| `proxy_url`, `proxy_fallback_to_direct` | `setting`, `settings`, `channel_info` | 写入运行配置 JSON |
+| `limit_concurrent_sessions`, `tpm`, `rpm`, `rpd`, `cc` | `settings`, `param_override`, `channel_info` | 保留到 DDL 对应的配置长文本字段 |
+| `cache_ttl_preference`, `context_1m_preference`, `codex_*`, `anthropic_*`, `gemini_*` | `param_override`, `settings` | 作为模型/请求偏好配置写入 JSON |
+| `website_url`, `favicon_url` | `other`, `channel_info` | 作为展示与审计信息保留 |
+| `allowed_clients`, `blocked_clients`, `preserve_client_ip` | `settings`, `channel_info` | 保留访问控制快照 |
+| `daily_reset_mode`, `daily_reset_time`, `active_time_start`, `active_time_end` | `setting`, `settings` | 写入调度配置 JSON |
+| 其他限额/偏好字段 | `channel_info`, `other_info`, `settings` | 写入 JSON 审计与控制信息 |
 
 ## 4. 目标默认值建议
 
@@ -50,9 +56,15 @@
 - `models`: 默认 `gpt-5.2,gpt-5.3-codex,gpt-5.4,gpt-5.1-codex,gpt-5.1,gpt-5.2-codex`
 - `test_model`: 默认 `gpt-5.2`
 - `auto_ban`: 默认 `1`
-- `settings`: 预留 JSON 字符串（可为空）
+- `setting`: 简化运行配置 JSON
+- `settings`: 完整运行配置 JSON
+- `param_override`: 参数偏好 JSON
+- `header_override`: 当前默认不主动生成，保留为空
+- `status_code_mapping`: 当前默认空串，保留给后续人工配置
+- `test_time`: 渠道测试后写入 Unix epoch 秒
+- `response_time`: 渠道测试后写入最快成功探测耗时（毫秒）
 
-## 5. `channel_info` 建议结构
+## 5. `channel_info` / `setting` / `other_info` 建议结构
 
 ```json
 {
@@ -68,6 +80,16 @@
     "limit_monthly_usd": "500.00",
     "limit_total_usd": "1000.00"
   },
+  "network": {
+    "proxy_url": "http://proxy.internal:7890",
+    "proxy_fallback_to_direct": true,
+    "mcp_passthrough_type": "none"
+  },
+  "client_filters": {
+    "allowed_clients": [],
+    "blocked_clients": [],
+    "preserve_client_ip": false
+  },
   "source_timestamps": {
     "created_at": "2026-03-20T01:23:45Z",
     "updated_at": "2026-03-20T02:34:56Z",
@@ -75,6 +97,13 @@
   }
 }
 ```
+
+`setting` / `settings` / `param_override` 当前实现分别承载：
+
+- `setting`: 常用运行时配置，如代理、超时、重置时间窗口
+- `settings`: 更完整的配置快照，含 limits / client_filters / provider_preferences
+- `param_override`: 模型或请求偏好，如 `codex_reasoning_effort_preference`
+- `other_info`: 同步快照和后续健康检查结果
 
 ## 6. 写入伪代码（应用层 upsert）
 
@@ -99,3 +128,14 @@ else:
 2. 或通过迁移策略保证 `tag` 非空唯一并加唯一索引。
 
 当前版本先保持无侵入方案（不改目标 DDL）。
+
+## 8. 渠道测试回写
+
+控制台执行渠道测试后，会基于当前 DDL 更新这些列：
+
+- `status`: 全部探测失败时置为禁用状态
+- `tag`: 追加 `不可用` / `401` / `403` / `仅流式` / `仅response`
+- `test_model`: 记录本次测试使用的首选模型
+- `test_time`: 本次测试时间（epoch 秒）
+- `response_time`: 成功探测中的最短耗时（毫秒）
+- `other_info`: 合并保存健康检查结果和同步快照

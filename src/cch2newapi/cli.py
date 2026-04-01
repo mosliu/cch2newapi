@@ -9,9 +9,12 @@ from datetime import datetime
 from typing import Annotated
 
 import typer
+import uvicorn
 from dateutil import parser as date_parser
 from pydantic import ValidationError
 
+from .api import create_app
+from .app_config import load_app_config
 from .config import CliOverrides, load_settings
 from .db import check_connection, create_sqlalchemy_engine
 from .logging_utils import setup_logging
@@ -143,6 +146,35 @@ def print_env_template() -> None:
                 "CCH2NEWAPI_PROVIDER_TYPE_MAPPING={\"claude\":1,\"gemini\":2,\"openai\":3}",
             ]
         )
+    )
+
+
+@app.command()
+def serve(
+    host: Annotated[str | None, typer.Option("--host", help="Bind host for the Web UI/API server.")] = None,
+    port: Annotated[int | None, typer.Option("--port", min=1, max=65535)] = None,
+    log_level: Annotated[str, typer.Option("--log-level")] = "INFO",
+    reload: Annotated[bool, typer.Option("--reload/--no-reload")] = False,
+) -> None:
+    """Serve the FastAPI backend plus the Vue control-center frontend."""
+
+    app_config = load_app_config()
+    setup_logging(log_level, log_path=app_config.paths.log_path)
+    try:
+        settings = load_settings()
+    except (ValidationError, ValueError) as exc:
+        typer.echo(f"[ERROR] Invalid configuration: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+
+    resolved_host = host or app_config.web.host
+    resolved_port = port or app_config.web.port
+
+    uvicorn.run(
+        create_app(settings=settings, app_config=app_config),
+        host=resolved_host,
+        port=resolved_port,
+        reload=reload,
+        log_level=log_level.lower(),
     )
 
 

@@ -1,0 +1,30 @@
+web:
+  title: "CCH / NewAPI Control Center"
+  host: "127.0.0.1"
+  port: 8000
+
+testing:
+  match_models:
+    - "gpt-5.2"
+  request_models:
+    - "gpt-5.2"
+    - "gpt-5.4"
+  timeout_seconds: 15
+  max_channels_per_run: 20
+  max_concurrency: 20
+  skip_recent_minutes: 0
+  timestamp_tag_prefix: "tested_at:"
+  verify_ssl: true
+  chat_path: "/chat/completions"
+  responses_path: "/responses"
+  system_prompt: "You are a health-check assistant."
+  user_prompt: "Reply with a short OK token."
+  health_tags:
+    unavailable: "不可用"
+    stream_only: "仅流式"
+    response_only: "仅response"
+
+paths:
+  log_path: "logs/cch2newapi.log"
+  plan_path: "docs/prd-implementation-plan.md"
+  question_log_path: "docs/prd-open-questions.md"

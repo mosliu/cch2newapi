@@ -44,6 +44,16 @@ def _provider() -> ProviderRecord:
         created_at=datetime(2026, 3, 20, 1, 2, 3, tzinfo=timezone.utc),
         updated_at=datetime(2026, 3, 20, 2, 3, 4, tzinfo=timezone.utc),
         deleted_at=None,
+        proxy_url="http://proxy.internal:7890",
+        proxy_fallback_to_direct=True,
+        website_url="https://provider.example",
+        favicon_url="https://provider.example/favicon.ico",
+        limit_concurrent_sessions=3,
+        tpm=1000,
+        rpm=50,
+        codex_reasoning_effort_preference="medium",
+        active_time_start="09:00",
+        active_time_end="18:00",
     )
 
 
@@ -103,6 +113,13 @@ def test_provider_to_channel_success() -> None:
     assert payload.channel_info is not None
     assert payload.priority == 93
     assert payload.test_model == "gpt-5.2"
+    assert payload.setting is not None
+    assert payload.settings is not None
+    assert payload.param_override is not None
+    assert payload.other is not None
+    assert payload.status_code_mapping == ""
+    assert payload.used_quota == 0
+    assert payload.other_info is not None
 
 
 def test_provider_to_channel_required_field_error() -> None:

@@ -9,6 +9,8 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+logs/
+*.log
 
 # Local env files
 .env

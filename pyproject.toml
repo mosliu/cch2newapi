@@ -8,12 +8,17 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.135.2",
+    "httpx>=0.28.1",
+    "loguru>=0.7.3",
     "psycopg[binary]>=3.3.3",
     "pydantic-settings>=2.13.1",
     "pymysql>=1.1.2",
     "python-dateutil>=2.9.0.post0",
+    "pyyaml>=6.0.3",
     "sqlalchemy>=2.0.48",
     "typer>=0.24.1",
+    "uvicorn>=0.42.0",
 ]
 
 [project.scripts]
@@ -33,3 +38,6 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=src/cch2newapi --cov-report=term-missing --cov-fail-under=80"
+markers = [
+    "integration: live PostgreSQL/MySQL integration tests (opt-in)",
+]
